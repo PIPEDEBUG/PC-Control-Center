@@ -1,0 +1,54 @@
+# Publica una versión nueva en GitHub Releases cada vez que
+# se actualiza la rama main. Las apps instaladas la detectan
+# con electron-updater y se actualizan solas.
+#
+# Versión publicada: MAJOR.MINOR de package.json + número de
+# ejecución del workflow como PATCH (p. ej. 1.0.7). Para saltar
+# a 1.1.x o 2.0.x basta con cambiar "version" en package.json.
+
+name: Release
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Evita dos publicaciones simultáneas si se hacen varios push seguidos.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Instalar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm install --no-audit --no-fund
+
+      - name: Calcular versión
+        shell: pwsh
+        run: |
+          $pkg = Get-Content package.json -Raw | ConvertFrom-Json
+          $parts = $pkg.version.Split(".")
+          $version = "$($parts[0]).$($parts[1]).${{ github.run_number }}"
+          npm version $version --no-git-tag-version --allow-same-version
+          Write-Host "Versión a publicar: $version"
+
+      - name: Compilar y publicar en GitHub Releases
+        run: npx electron-builder --win --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

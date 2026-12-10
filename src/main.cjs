@@ -2,6 +2,7 @@ const { app, BrowserWindow, ipcMain, Menu } = require("electron");
 const path = require("node:path");
 const { getSystemInformation, } = require("./services/system.service.cjs");
 const { getInstalledPrograms, } = require("./services/programs.service.cjs");
+const { initAutoUpdater } = require("./updater.cjs");
 
 function createWindow() {
     const mainWindow = new BrowserWindow({
@@ -92,6 +93,7 @@ ipcMain.handle(
 app.whenReady().then(() => {
     Menu.setApplicationMenu(null);
     createWindow();
+    initAutoUpdater();
 
     app.on("activate", () => {
         if (BrowserWindow.getAllWindows().length === 0) {
