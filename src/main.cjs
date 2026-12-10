@@ -18,6 +18,20 @@ function createWindow() {
         },
     });
 
+    // La app solo muestra archivos locales: bloquear la
+    // apertura de ventanas nuevas y cualquier navegación
+    // fuera de la interfaz empaquetada.
+    mainWindow.webContents.setWindowOpenHandler(() => ({
+        action: "deny",
+    }));
+
+    mainWindow.webContents.on(
+        "will-navigate",
+        (event) => {
+            event.preventDefault();
+        }
+    );
+
     mainWindow.loadFile(
         path.join(__dirname, "renderer", "index.html")
     );

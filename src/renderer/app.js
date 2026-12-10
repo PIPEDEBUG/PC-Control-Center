@@ -4,6 +4,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const errorMessage = document.getElementById("errorMessage");
     const refreshButton = document.getElementById("refreshButton");
 
+    let dashboardLoaded = false;
+
 
     function getElement(id) {
         const element = document.getElementById(id);
@@ -272,24 +274,34 @@ document.addEventListener("DOMContentLoaded", () => {
             "[DASHBOARD] Actualizando información..."
         );
 
+        const originalButtonText =
+            refreshButton.textContent;
+
         try {
-            loading.textContent =
-                "Obteniendo información del computador...";
-
-            loading.classList.remove(
-                "hidden"
-            );
-
-            dashboard.classList.add(
-                "hidden"
-            );
-
             errorMessage.classList.add(
                 "hidden"
             );
 
             refreshButton.disabled =
                 true;
+
+            if (dashboardLoaded) {
+                // Recarga: mantener los datos visibles para
+                // evitar el parpadeo del dashboard.
+                refreshButton.textContent =
+                    "Actualizando...";
+            } else {
+                loading.textContent =
+                    "Obteniendo información del computador...";
+
+                loading.classList.remove(
+                    "hidden"
+                );
+
+                dashboard.classList.add(
+                    "hidden"
+                );
+            }
 
             if (!window.pcAPI) {
                 throw new Error(
@@ -338,6 +350,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 "hidden"
             );
 
+            dashboardLoaded = true;
+
             console.log(
                 "[DASHBOARD] Información mostrada."
             );
@@ -352,9 +366,13 @@ document.addEventListener("DOMContentLoaded", () => {
                 "hidden"
             );
 
-            dashboard.classList.add(
-                "hidden"
-            );
+            // Si ya había datos, se conservan visibles junto
+            // al mensaje de error.
+            if (!dashboardLoaded) {
+                dashboard.classList.add(
+                    "hidden"
+                );
+            }
 
             errorMessage.textContent =
                 `Error: ${error.message}`;
@@ -366,6 +384,9 @@ document.addEventListener("DOMContentLoaded", () => {
         } finally {
             refreshButton.disabled =
                 false;
+
+            refreshButton.textContent =
+                originalButtonText;
         }
     }
 
@@ -548,14 +569,15 @@ document.addEventListener("DOMContentLoaded", () => {
                 document.createElement("span");
 
             publisher.textContent =
-                program.publisher;
+                program.publisher ||
+                "Editor no disponible";
 
 
             const version =
                 document.createElement("span");
 
             version.textContent =
-                `Versión: ${program.version}`;
+                `Versión: ${program.version || "No disponible"}`;
 
 
             metadata.appendChild(
@@ -617,6 +639,31 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
+    function applyProgramFilter() {
+        const search =
+            programSearch.value
+                .trim()
+                .toLowerCase();
+
+        if (!search) {
+            renderPrograms(installedPrograms);
+            return;
+        }
+
+        const filtered =
+            installedPrograms.filter(
+                (program) =>
+                    (program.name || "")
+                        .toLowerCase()
+                        .includes(search) ||
+                    (program.publisher || "")
+                        .toLowerCase()
+                        .includes(search)
+            );
+
+        renderPrograms(filtered);
+    }
+
     async function loadInstalledPrograms() {
         programsLoading.classList.remove(
             "hidden"
@@ -646,9 +693,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
             programsLoaded = true;
 
-            renderPrograms(
-                installedPrograms
-            );
+            // Respeta el texto de búsqueda actual al recargar.
+            applyProgramFilter();
 
             console.log(
                 `[PROGRAMS] ${installedPrograms.length} programas cargados`
@@ -686,37 +732,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     programSearch.addEventListener(
         "input",
-        () => {
-            const search =
-                programSearch.value
-                    .trim()
-                    .toLowerCase();
-
-            if (!search) {
-                renderPrograms(
-                    installedPrograms
-                );
-
-                return;
-            }
-
-            const filtered =
-                installedPrograms.filter(
-                    (program) => {
-                        return (
-                            program.name
-                                .toLowerCase()
-                                .includes(search) ||
-
-                            program.publisher
-                                .toLowerCase()
-                                .includes(search)
-                        );
-                    }
-                );
-
-            renderPrograms(filtered);
-        }
+        applyProgramFilter
     );
 
     loadSystemInformation();

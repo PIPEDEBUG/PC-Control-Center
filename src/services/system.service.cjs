@@ -48,6 +48,40 @@ async function queryWithTimeout(
     }
 }
 
+// En equipos con GPU integrada + dedicada, la primera
+// controladora suele ser la integrada. Se prefiere la de
+// mayor VRAM, descartando adaptadores virtuales/básicos.
+function selectPrimaryGPU(controllers) {
+    if (
+        !Array.isArray(controllers) ||
+        controllers.length === 0
+    ) {
+        return {};
+    }
+
+    const isVirtual = (controller) =>
+        /microsoft basic|remote display|virtual|parsec|meta virtual/i.test(
+            `${controller.vendor || ""} ${controller.model || ""}`
+        );
+
+    const candidates =
+        controllers.filter(
+            (controller) => !isVirtual(controller)
+        );
+
+    const pool =
+        candidates.length > 0
+            ? candidates
+            : controllers;
+
+    return pool.reduce((best, current) =>
+        (Number(current.vram) || 0) >
+        (Number(best.vram) || 0)
+            ? current
+            : best
+    );
+}
+
 async function getSystemInformation() {
     console.log("=== Consultando información del PC ===");
 
@@ -108,8 +142,9 @@ async function getSystemInformation() {
 
     console.log("=== Consultas finalizadas ===");
 
-    const gpu =
-        graphics.controllers?.[0] || {};
+    const gpu = selectPrimaryGPU(
+        graphics.controllers
+    );
 
     const formattedDisks = Array.isArray(disks)
         ? disks.map((disk) => ({

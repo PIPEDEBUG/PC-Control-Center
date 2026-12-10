@@ -70,7 +70,7 @@ $programs = foreach ($path in $paths) {
 }
 
 $programs |
-    Sort-Object -Property name -Unique |
+    Sort-Object -Property name |
     ConvertTo-Json -Depth 4 -Compress
 `;
 
@@ -153,14 +153,14 @@ $programs |
                             ? String(
                                   program.version
                               ).trim()
-                            : "No disponible",
+                            : null,
 
                     publisher:
                         program.publisher
                             ? String(
                                   program.publisher
                               ).trim()
-                            : "No disponible",
+                            : null,
 
                     installDate:
                         formatInstallDate(
@@ -173,11 +173,34 @@ $programs |
                         ),
                 }));
 
+        // Elimina solo duplicados exactos (misma entrada en
+        // varias claves del registro). Programas con el mismo
+        // nombre pero distinta versión/editor se conservan.
+        const seen = new Set();
+
+        const uniquePrograms =
+            formattedPrograms.filter((program) => {
+                const key = [
+                    program.name,
+                    program.version,
+                    program.publisher,
+                ]
+                    .join("|")
+                    .toLowerCase();
+
+                if (seen.has(key)) {
+                    return false;
+                }
+
+                seen.add(key);
+                return true;
+            });
+
         console.log(
-            `[PROGRAMS] ${formattedPrograms.length} programas encontrados.`
+            `[PROGRAMS] ${uniquePrograms.length} programas encontrados.`
         );
 
-        return formattedPrograms;
+        return uniquePrograms;
 
     } catch (error) {
         console.error(
