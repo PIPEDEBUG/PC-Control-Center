@@ -93,10 +93,58 @@ Descarga el instalador `.exe` y sigue las instrucciones del instalador.
 
 ---
 
-##  Ejecutar desde código fuente
+## Ejecutar desde código fuente
 
 Clona el repositorio:
 
 ```bash
 git clone https://github.com/PIPEDEBUG/PC-Control-Center.git
+cd PC-Control-Center
+```
+
+Instala las dependencias:
+
+```bash
+npm install
+```
+
+Inicia la aplicación:
+
+```bash
+npm start
+```
+
+---
+
+## Generar el instalador
+
+```bash
+npm run build
+```
+
+El instalador `.exe` se genera en la carpeta `dist/`.
+
+---
+
+## Estructura del proyecto
+
+```
+src/
+├── main.cjs                 # Proceso principal de Electron e IPC
+├── preload.cjs              # API segura expuesta al renderer (window.pcAPI)
+├── services/
+│   ├── system.service.cjs   # Información de hardware y sistema
+│   └── programs.service.cjs # Programas instalados (Registro de Windows)
+└── renderer/
+    ├── index.html
+    ├── app.js
+    └── styles.css
+```
+
+---
+
+## Licencia
+
+MIT
+
 
