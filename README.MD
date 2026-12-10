@@ -126,12 +126,35 @@ El instalador `.exe` se genera en la carpeta `dist/`.
 
 ---
 
+## Actualizaciones automáticas
+
+La aplicación instalada se actualiza sola usando
+[electron-updater](https://www.electron.build/auto-update) y GitHub Releases:
+
+1. Cada `push` (o PR fusionado) a `main` ejecuta el workflow
+   [`.github/workflows/release.yml`](.github/workflows/release.yml).
+2. El workflow compila el instalador y publica una release nueva
+   con versión `MAJOR.MINOR.<número de ejecución>` (por ejemplo `1.0.7`).
+3. Al abrirse (y cada 4 horas), la aplicación consulta GitHub Releases,
+   descarga la versión nueva en segundo plano y ofrece reiniciar para
+   instalarla. Si se pospone, se instala al cerrar la aplicación.
+
+Notas:
+
+- Para saltar de versión mayor o menor (`1.1.x`, `2.0.x`) cambia `version` en `package.json`.
+- Las actualizaciones solo funcionan en la versión instalada, no con `npm start`.
+- Las instalaciones de versiones anteriores a la primera con actualizaciones automáticas
+  deben actualizarse manualmente una vez descargando el instalador desde Releases.
+
+---
+
 ## Estructura del proyecto
 
 ```
 src/
 ├── main.cjs                 # Proceso principal de Electron e IPC
 ├── preload.cjs              # API segura expuesta al renderer (window.pcAPI)
+├── updater.cjs              # Actualizaciones automáticas (GitHub Releases)
 ├── services/
 │   ├── system.service.cjs   # Información de hardware y sistema
 │   └── programs.service.cjs # Programas instalados (Registro de Windows)
