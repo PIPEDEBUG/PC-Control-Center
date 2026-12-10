@@ -28,10 +28,10 @@ jobs:
 
     steps:
       - name: Descargar código
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Instalar Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -40,15 +40,35 @@ jobs:
         run: npm install --no-audit --no-fund
 
       - name: Calcular versión
+        id: version
         shell: pwsh
         run: |
           $pkg = Get-Content package.json -Raw | ConvertFrom-Json
           $parts = $pkg.version.Split(".")
           $version = "$($parts[0]).$($parts[1]).${{ github.run_number }}"
           npm version $version --no-git-tag-version --allow-same-version
+          "version=$version" >> $env:GITHUB_OUTPUT
           Write-Host "Versión a publicar: $version"
 
-      - name: Compilar y publicar en GitHub Releases
+      # electron-builder crea la release como BORRADOR y sube ahí
+      # el instalador, el .blockmap y latest.yml. Crearla publicada
+      # directamente falla con "Published releases must have a
+      # valid tag" porque la etiqueta aún no existe.
+      - name: Compilar y subir a un borrador de release
         run: npx electron-builder --win --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # Solo cuando todos los archivos están subidos se publica la
+      # release (y se crea la etiqueta). Así las apps instaladas
+      # nunca ven una versión incompleta.
+      - name: Publicar la release
+        shell: pwsh
+        run: |
+          gh release edit "v${{ steps.version.outputs.version }}" `
+            --draft=false `
+            --latest `
+            --target "${{ github.sha }}" `
+            --repo "${{ github.repository }}"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

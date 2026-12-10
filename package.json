@@ -32,7 +32,7 @@
         "provider": "github",
         "owner": "PIPEDEBUG",
         "repo": "PC-Control-Center",
-        "releaseType": "release"
+        "releaseType": "draft"
       }
     ],
     "productName": "PC Control Center",
