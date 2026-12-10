@@ -50,12 +50,44 @@ jobs:
           "version=$version" >> $env:GITHUB_OUTPUT
           Write-Host "Versión a publicar: $version"
 
-      # electron-builder crea la release como BORRADOR y sube ahí
-      # el instalador, el .blockmap y latest.yml. Crearla publicada
-      # directamente falla con "Published releases must have a
-      # valid tag" porque la etiqueta aún no existe.
-      - name: Compilar y subir a un borrador de release
+      # Se crea el borrador ANTES de compilar. electron-builder sube
+      # los archivos en paralelo y, si la release no existe, cada
+      # subida crea la suya (quedan repartidos en varias releases).
+      # Con el borrador ya creado, todos lo encuentran y suben ahí.
+      - name: Crear borrador de release
+        shell: pwsh
+        run: |
+          gh release create "v${{ steps.version.outputs.version }}" `
+            --draft `
+            --title "${{ steps.version.outputs.version }}" `
+            --target "${{ github.sha }}" `
+            --notes "$env:RELEASE_NOTES" `
+            --repo "${{ github.repository }}"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_NOTES: ${{ github.event.head_commit.message }}
+
+      # electron-builder sube al borrador el instalador, el
+      # .blockmap y latest.yml.
+      - name: Compilar y subir al borrador de release
         run: npx electron-builder --win --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # Si falta el instalador o latest.yml, el workflow falla y la
+      # release queda como borrador (las apps no la ven).
+      - name: Comprobar archivos de la release
+        shell: pwsh
+        run: |
+          $version = "${{ steps.version.outputs.version }}"
+          $assets = gh release view "v$version" --json assets --jq ".assets[].name" --repo "${{ github.repository }}"
+          Write-Host "Archivos en la release:"; $assets
+          foreach ($required in @("PC-Control-Center-Setup-$version.exe", "latest.yml")) {
+            if ($assets -notcontains $required) {
+              Write-Error "Falta $required en la release v$version"
+              exit 1
+            }
+          }
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
